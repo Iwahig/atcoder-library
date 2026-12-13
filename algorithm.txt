@@ -1,9 +1,52 @@
 https://github.com/Iwahig/atcoder-library
+
+---"区間和が0以上"の求め方---
+数列Aの、区間和が0以上の数を求める
+s = [0]*(n+1)
+for i in range(n):
+  s[i+1] = s[i] + a[i]
+
+vals = sorted(set(s)) #座標圧縮
+comp = {v:i+1 for i,v in enumerate(vals)} #BITが1-indexなのでi+1
+
+count = 0
+for i in range(n+1):
+  rank = comp[s[i]]
+  count += i - bit.sum(rank) #i,,,これまでに出た数、からrankまでの数を引くー＞自分以上の数
+  bit.add(rank,1)
+print(count)
+
+---区間和が0以上になる区間の数---
+累積和+座標圧縮+BIT
+数列Aから
+累積和Sを得る
+求める区間ではSr-S(l-1) >= 0
+つまりSr >= S(l-1)
+0<=i<j<=n,Si<=Sjなi,jを求めればよい
+答え->数列Sにおいて、自分より右側にある、自分以上の値の個数を合計する
+自分より右側の値の個数->座標圧縮+BITで求める(転倒数)
+
+ここで、区間和がa以上という条件でも、少し変えるだけ
+
+-応用-区間の""算術平均""
+算術平均の時でも、特に0以上の区間を求める時
+(Sr-S(l-1))/(r-l+1) >= 0
+->
+Sr-S(l-1) >= 0
+さっきの座標圧縮+BITと同じ計算!
+
+算術計算が、a以上になる区間の数を求める時、
+全体をaでずらせばよい
+B = A - a
+のようなBをすれば、Bについて、区間の算術平均が0以上になる区間,,,に帰着できる
+Sr`-S(l-1)` = Sr-S(l-1)/(r-l+1)-A >= 0
+-> Sr-S(l-1) >= A　、で実際に同じ
+
 ----2位まで記録するBFS-----
 頂点vに距離dで到達したとき、現在の1位(dist1[v)と2位と比べる
 1位更新:d < dist1[v]なら、1位を2位にずらし、dist1[v] = dとしてキューに入れる
 2位更新:dist1[v] < d < dist2[v]なら、dist2[v] = dとしてキューに入れる、(d = dist2[v]で入れる場合もあり)
-3回目の訪問は絶対3位にいなるため、各頂点訪問は最大2回までという制限がある
+3回目の訪問は絶対3位になるため、各頂点訪問は最大2回までという制限がある
 ->O(E+V)ではやい
 
 from collections import deque
@@ -43,11 +86,11 @@ def bfs_second_shortest(n, graph, start):
 値からインデックスへ
 A = list()
 
-vals = sorted(set(A))
+vals = sorted(set(A)) #インデックス->値
 
-comp = {v:i for i, v in enumerate(vals)]
+comp = {v:i for i, v in enumerate(vals)] #値->インデックス
 
-compressed = [comp[a] for a in A]
+compressed = [comp[a] for a in A] #Aの座標圧縮版座標(rank = 値の順位)
 
 ----桁DP----
 dp[i][j][k]
@@ -76,14 +119,13 @@ for i in range(n):
 ----DP BItDP----
 特定のmaskの部分集合を列挙(3**nのパーツ)
 sub = mask
-for _ in range(1<<(mask.bit_count()):
+for _ in range(1<<(popcount(mask)):
     sub = (sub-1)$mask
 
 sub-1でsubの最も下部にある1が0になり、それ以下の0が1になる
 maskで最後に篩をかける
 そうすると、maskだけの部分集合を取り出せる
 nこのbit全探索と、それぞれのmaskでの部分集合は全部で3**nとおり
-
 ----XOR---
 and:&
 or:|
@@ -214,6 +256,7 @@ SUM +=
 で計算できる
 class BIT:
   def __init__(self,n):
+    self.n = n
     self.data = [0]*(n+1)
   
   def sum(self,i):
@@ -224,7 +267,7 @@ class BIT:
     return r
   
   def add(self,i,x):
-    while i <= n:
+    while i <=self. n:
       self.data[i] += x
       i += i&(-i)
 
@@ -240,7 +283,7 @@ oooooxxxxx
      xの一番左の位置
 
 -----Lazysegtree-------
-lazy この区間に+aされた、という情報を持っていればよい、子は持たないのでlogNで更新できる
+lazy この区間に+aされた、という情報を持っていればよい、伝播が区間のみで行えるのでlogNで更新できる
 lazy = 0にするのは子供に更新してから、
 data + lazyするのはlazyに値を入れた時
 
@@ -326,4 +369,5 @@ class UnionFind:
 クエリ:A[i]に1足す、A1以上のやつから1引く
 クエリQ回あったとして、1以上の集合をまとめれば、足し算は高々Q回、引き算も高々Q回
 ---転倒数と数列----
+隣接要素の交換でソートするときの最小回数
 数列Aを数列(1,2,3,4,,,N)にするために必要な[隣接要素の交換回数]の最小値=転倒数
